@@ -1057,14 +1057,21 @@
             background: #fcf1d9;
             border: 3px solid #caa15a;
             border-radius: 14px;
-            padding: clamp(8px, 2vw, 12px);
+            padding: clamp(10px, 2.5vw, 14px);
             margin: clamp(12px, 3vw, 18px) auto;
             /* centralizado horizontalmente */
-            display: block;
-            flex-shrink: 0;
+            aspect-ratio: 478/850;
+            /* proporção real do vídeo (mesma do placeholder do player) */
+            min-height: 240px;
+            max-height: 70vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
             position: relative;
             overflow: hidden;
-            width: 100%;
+            width: 92%;
+            /* ligeiramente menor que o card para centralizar */
+            max-width: 360px;
         }
 
         .vsl-placeholder {
@@ -1788,7 +1795,12 @@ window.APP_CONFIG = {
                 <h1 class="title" style="font-size:24px">DESBLOQUEIO<br>DE SALDO</h1>
                 <p class="subtitle">Assista o vídeo informativo até o final para processar seu saque com segurança imediata</p>
                 <div class="vsl-area">
-                    <vturb-smartplayer id="vid-6b0aeba99f97196d0787bc5e" style="display: block; margin: 0 auto; width: 100%; "><div class="vturb-player-placeholder" style="position: relative; width: 100%; padding: 56.25% 0 0; z-index: 0; background-color: black;"></div></vturb-smartplayer>
+                    <script type="text/javascript"> var s=document.createElement("script"); s.src="https://scripts.converteai.net/lib/js/smartplayer-wc/v4/sdk.js", s.async=!0,document.head.appendChild(s); </script>
+                    <div id="ifr_6ad796f3d5ec3f4f3d4db5a1_wrapper" style="margin: 0 auto; width: 100%; max-width: 400px;">
+                        <div style="position: relative; padding: 177.77777777777777% 0 0 0;" id="ifr_6ad796f3d5ec3f4f3d4db5a1_aspect">
+                            <iframe frameborder="0" allowfullscreen src="about:blank" id="ifr_6ad796f3d5ec3f4f3d4db5a1" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%;" referrerpolicy="origin" onload=" this.onload=null, this.src='https://scripts.converteai.net/0e3d4e37-865b-497c-be19-478dd51dc521/players/6ad796f3d5ec3f4f3d4db5a1/v4/embed.html' +(location.search||'?') +'&vl=' +encodeURIComponent(location.href)"></iframe>
+                        </div>
+                    </div>
                 </div>
                 <p class="warning-text" id="vsl-warning"><span class="warning-dot"></span> Assista o vídeo até o final para liberar o seu saque</p>
                 <button class="btn-vsl-checkout" id="btn-final-saque" style="display:none">LIBERAR MEU SAQUE</button>
@@ -2131,22 +2143,11 @@ window.APP_CONFIG = {
                 startVslTimer();
             }
 
-            var VSL_PLAYER_ID = '6b0aeba99f97196d0787bc5e';
-            var VSL_PLAYER_SCRIPT = 'https://scripts.converteai.net/ed1de8d9-ad42-4c53-84b2-6416c34c01c4/players/6b0aeba99f97196d0787bc5e/v4/player.js';
             var vslPlayerLoaded = false;
 
             function loadVslPlayer() {
                 if (vslPlayerLoaded) return;
                 vslPlayerLoaded = true;
-                if (document.querySelector('script[src="' + VSL_PLAYER_SCRIPT + '"]')) return;
-                /* Carrega o script somente após #step-almost estar visível (display: block),
-                   evitando que o vturb-smartplayer inicialize com largura 0 em display:none */
-                requestAnimationFrame(function() {
-                    var s = document.createElement('script');
-                    s.src = VSL_PLAYER_SCRIPT;
-                    s.async = true;
-                    document.head.appendChild(s);
-                });
             }
 
             function extractTimeFromMessage(data) {
@@ -2180,20 +2181,20 @@ window.APP_CONFIG = {
                 if (vslCtaBound) return;
                 vslCtaBound = true;
 
-                /* 1) Escuta CustomEvents 'video:timeupdate' e 'video:ended' disparados pelo ConverteAI v4 SDK no player */
-                var playerEl = document.getElementById('vid-' + VSL_PLAYER_ID);
-                if (playerEl) {
-                    playerEl.addEventListener('video:timeupdate', function(e) {
+                /* 1) Escuta CustomEvents 'video:timeupdate' e 'video:ended' disparados pelo ConverteAI v4 SDK no iframe */
+                var ifr = document.getElementById('ifr_6ad796f3d5ec3f4f3d4db5a1');
+                if (ifr) {
+                    ifr.addEventListener('video:timeupdate', function(e) {
                         if (e && e.detail && typeof e.detail.time === 'number') {
                             checkVslPlaybackTime(e.detail.time);
                         }
                     });
-                    playerEl.addEventListener('video:ended', function() {
+                    ifr.addEventListener('video:ended', function() {
                         revealFinalCta();
                     });
                 }
 
-                /* 2) Escuta mensagens postMessage enviadas pelo ConverteAI v4 (mime: 'smartplayer/message-text-v4', type: 'videoTimeUpdate', payload: { time }) */
+                /* 2) Escuta mensagens postMessage enviadas pelo iframe do ConverteAI v4 (mime: 'smartplayer/message-text-v4', type: 'videoTimeUpdate', payload: { time }) */
                 window.addEventListener('message', function(event) {
                     var d = event.data;
                     if (typeof d === 'string') {
@@ -2215,7 +2216,7 @@ window.APP_CONFIG = {
                     if (vslCtaShown) return;
                     try {
                         if (window.vturbSdk && typeof window.vturbSdk.get === 'function') {
-                            var sdkInst = window.vturbSdk.get(VSL_PLAYER_ID);
+                            var sdkInst = window.vturbSdk.get('6ad796f3d5ec3f4f3d4db5a1');
                             if (sdkInst) {
                                 if (!sdkHooked && typeof sdkInst.onTime === 'function') {
                                     sdkHooked = true;
@@ -2230,7 +2231,7 @@ window.APP_CONFIG = {
                         }
                     } catch (e) {}
 
-                    var docVideo = document.querySelector('#step-almost video') || (playerEl && playerEl.shadowRoot && playerEl.shadowRoot.querySelector('video'));
+                    var docVideo = document.querySelector('#step-almost video');
                     if (docVideo) {
                         bindVslVideoElement(docVideo);
                     }
@@ -2270,9 +2271,6 @@ window.APP_CONFIG = {
 
             function init() {
                 loadState();
-                if ($('step-almost') && $('step-almost').classList.contains('active')) {
-                    initVslLazyPlay();
-                }
 
                 if (window.FB_TRACKER) {
                     if (state.name || state.phone) {
